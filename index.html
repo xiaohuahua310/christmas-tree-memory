@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Luxury Christmas Tree - Christmas Special</title>
+    <style>
+        /* Dark gradient background instead of pure black */
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background: radial-gradient(circle at center, #0f2027 0%, #203a43 50%, #2c5364 100%); 
+            background-color: #050d1a; /* Fallback */
+            font-family: 'Times New Roman', serif; 
+        }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        
+        /* UI Overlay */
+        #ui-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 10; pointer-events: none;
+            display: flex; flex-direction: column; 
+            align-items: center;
+            padding-top: 60px;
+            box-sizing: border-box;
+            transition: opacity 0.5s ease;
+        }
+        
+        .ui-hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        /* Loading */
+        #loader {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #050d1a; z-index: 100;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.8s ease-out;
+        }
+        .loader-text {
+            color: #d4af37; font-size: 14px; letter-spacing: 4px; margin-top: 20px;
+            text-transform: uppercase; font-weight: 100;
+        }
+        .spinner {
+            width: 40px; height: 40px; border: 1px solid rgba(212, 175, 55, 0.2); 
+            border-top: 1px solid #d4af37; border-radius: 50%; 
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Typography */
+        h1 { 
+            color: #fceea7; font-size: 56px; margin: 0; font-weight: 400; 
+            letter-spacing: 6px; 
+            text-shadow: 0 0 50px rgba(252, 238, 167, 0.6); 
+            background: linear-gradient(to bottom, #fff, #eebb66);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            font-family: 'Cinzel', 'Times New Roman', serif;
+            opacity: 0.9;
+            transition: opacity 0.5s ease;
+        }
+
+        /* Controls */
+        .controls-wrapper {
+            position: absolute; 
+            top: 30px;          
+            right: 30px;        
+            pointer-events: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
+            z-index: 20;
+            transition: opacity 0.5s ease;
+            max-width: calc(100vw - 60px);
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .upload-btn {
+            background: rgba(20, 20, 20, 0.6); 
+            border: 1px solid rgba(212, 175, 55, 0.4); 
+            color: #d4af37; 
+            padding: 10px 20px; 
+            cursor: pointer; 
+            text-transform: uppercase; 
+            letter-spacing: 2px; 
+            font-size: 10px;
+            transition: all 0.4s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+            min-width: 120px;
+        }
+        .upload-btn:hover { 
+            background: #d4af37; 
+            color: #000; 
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+        }
+        
+        .hint-text {
+            color: rgba(212, 175, 55, 0.5);
+            font-size: 9px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-align: right;
+            margin-top: 5px;
+        }
+
+        input[type="file"] { display: none; }
+
+        /* Webcam feedback */
+        #webcam-wrapper {
+            position: absolute; 
+            bottom: 30px;       
+            left: 30px;         
+            width: 280px;       
+            height: 210px;
+            border: 1px solid rgba(212, 175, 55, 0.5); 
+            box-shadow: 0 0 20px rgba(0,0,0,0.9);
+            border-radius: 4px;
+            overflow: hidden; 
+            opacity: 1;         
+            pointer-events: none;
+            z-index: 50;
+            background: #000;
+            transition: opacity 0.5s ease; 
+        }
+        
+        #webcam {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1); 
+        }
+
+        /* Preview panel */
+        #preview-panel {
+            position: absolute;
+            right: 30px;
+            bottom: 30px;
+            width: 240px;
+            max-height: 240px;
+            background: rgba(5, 13, 26, 0.7);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            box-shadow: 0 0 20px rgba(0,0,0,0.7);
+            border-radius: 4px;
+            padding: 10px;
+            box-sizing: border-box;
+            pointer-events: auto;
+            z-index: 40;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            backdrop-filter: blur(5px);
+        }
+
+        #preview-title {
+            color: rgba(212, 175, 55, 0.8);
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin: 0;
+        }
+
+        #preview-list {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            overflow: auto;
+            padding-right: 2px;
+        }
+
+        .preview-item {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            padding: 0;
+            cursor: pointer;
+        }
+
+        .preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .preview-item:hover {
+            border-color: rgba(212, 175, 55, 0.8);
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.4);
+        }
+
+        /* Debug info for gestures */
+        #debug-info {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            color: rgba(212, 175, 55, 0.8);
+            font-size: 10px;
+            font-family: monospace;
+            background: rgba(0,0,0,0.5);
+            padding: 2px 5px;
+            pointer-events: none;
+        }
+    </style>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
+    </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://registry.npmmirror.com/three/0.160.0/files/build/three.module.js",
+                "three/addons/": "https://registry.npmmirror.com/three/0.160.0/files/examples/jsm/",
+                "@mediapipe/tasks-vision": "https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.3/files/vision_bundle.mjs"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <div class="loader-text">Loading memories</div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+        <h1>Merry Christmas</h1>
+        
+        <div class="controls-wrapper">
+            <div class="btn-group">
+                <label class="upload-btn">
+                    Select Folder
+                    <input type="file" id="folder-input" webkitdirectory directory multiple>
+                </label>
+                
+                <label class="upload-btn">
+                    Select Files
+                    <input type="file" id="file-input" multiple accept="image/*">
+                </label>
+                <button class="upload-btn" id="retry-camera-btn">Retry Camera</button>
+                <select class="upload-btn" id="camera-select" style="min-width:160px"></select>
+                <button class="upload-btn" id="scatter-btn">Scatter</button>
+                <button class="upload-btn" id="tree-btn">Tree</button>
+                <button class="upload-btn" id="focus-btn">Focus</button>
+                <label class="upload-btn">
+                    Select Music
+                    <input type="file" id="music-input" accept="audio/*">
+                </label>
+                <button class="upload-btn" id="music-btn" disabled>Play Music</button>
+            </div>
+            <div class="hint-text" id="music-name">No music selected</div>
+            <div class="hint-text">Use 'Select Folder' to load all photos at once</div>
+            <div class="hint-text" id="folder-hint" style="opacity: 0.7; font-size: 8px;">Photos: upload via 'Select Folder'. Music in ./music/ plays automatically</div>
+        </div>
+    </div>
+
+    <div id="webcam-wrapper">
+        <video id="webcam" autoplay playsinline muted></video>
+        <div id="debug-info">Initializing...</div>
+        <canvas id="webcam-preview" style="display:none;"></canvas>
+    </div>
+
+    <audio id="bg-music" loop preload="auto" style="display:none"></audio>
+
+    <div id="preview-panel">
+        <div id="preview-title">Preview</div>
+        <div id="preview-list"></div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; 
+        import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+
+        // --- Core config ---
+        const CONFIG = {
+            colors: {
+                bg: 0x050d1a, // Deep midnight blue
+                fog: 0x050d1a,
+                champagneGold: 0xffd966, 
+                deepGreen: 0x03180a,     
+                accentRed: 0x990000,     
+            },
+            particles: {
+                count: 1500,     
+                dustCount: 1200, 
+                snowCount: 600, // Snowflake count
+                treeHeight: 24,  
+                treeRadius: 8    
+            },
+            camera: { z: 50 },
+            
+            preload: {
+                music: { autoScanLocal: true, count: 10 }
+            }
+        };
+
+        const STATE = {
+            mode: 'TREE', 
+            focusIndex: -1, 
+            focusTarget: null,
+            hand: { detected: false, x: 0, y: 0 },
+            rotation: { x: 0, y: 0 } 
+        };
+
+        let scene, camera, renderer, composer;
+        const tmpScale = new THREE.Vector3(); // Reused, avoid new Vector3 per particle per frame
+        let mainGroup; 
+        let clock = new THREE.Clock();
+        let particleSystem = []; 
+        let photoMeshGroup = new THREE.Group();
+        let photoEntries = [];
+        let handLandmarker, video;
+        let caneTexture; 
+        let snowSystem; // Snow system
+        const debugInfo = document.getElementById('debug-info');
+
+        async function init() {
+            initThree();
+            setupEnvironment(); 
+            setupLights();
+            createTextures();
+            createParticles(); 
+            createDust();
+            createSnow(); // Create snow
+            loadDefaultMusic();
+            setupPostProcessing();
+            setupEvents();
+            initMediaPipe().catch(() => {});
+            startCameraSimple();
+            
+            const loader = document.getElementById('loader');
+            loader.style.opacity = 0;
+            setTimeout(() => loader.remove(), 800);
+
+            animate();
+        }
+
+        // --- Default media: probe files first, then load (browsers cannot list folders, only probe by name) ---
+        // Note: fetch is blocked on file://, so probe with Image / Audio elements, both can read local files
+        const IS_FILE = location.protocol === 'file:';
+        function probeAudio(url) {
+            return new Promise(res => {
+                const a = new Audio();
+                const done = v => { a.onloadedmetadata = a.onerror = null; res(v); };
+                a.onloadedmetadata = () => done(true);
+                a.onerror = () => done(false);
+                a.src = url;
+                setTimeout(() => done(false), 15000);
+            });
+        }
+        // --- Default music: scan ./music/ and queue what is found ---
+        const musicPlaylist = [];
+        let musicIndex = 0, musicAutoStarted = false, musicGen = 0;
+        let musicPausedByUser = false; // After the user taps pause, taps elsewhere or returning to the page must not auto-play again
+        async function loadDefaultMusic() {
+            if (!CONFIG.preload.music || !CONFIG.preload.music.autoScanLocal) return;
+            let candidates = await fetchDirListing('./music/', ['.mp3', '.m4a', '.ogg', '.wav']);
+            if (!candidates || !candidates.length) {
+                // Fall back to probing by number when no listing is available
+                candidates = [];
+                for (let i = 1; i <= CONFIG.preload.music.count; i++) {
+                    candidates.push(`./music/${i}.mp3`, `./music/${i}.m4a`);
+                }
+                candidates.push('./music/bgm.mp3', './music/music.mp3', './music/song.mp3', './music/song1.mp3', './music/1.ogg', './music/1.wav');
+            }
+            // Probe 4 at a time in order: 26 Audio elements at once would clog the media pipeline
+            for (let i = 0; i < candidates.length; i += 4) {
+                const batch = candidates.slice(i, i + 4);
+                const results = await Promise.all(batch.map(u => probeAudio(u)));
+                results.forEach((ok, j) => { if (ok) musicPlaylist.push(batch[j]); });
+            }
+            if (!musicPlaylist.length) {
+                const el = document.getElementById('music-name');
+                if (el) el.innerText = 'No music found in music/. Tap \'Select Music\' to upload';
+                return;
+            }
+            startMusicTrack(0, true);
+        }
+        function startMusicTrack(idx, autoplay) {
+            bgMusic = document.getElementById('bg-music');
+            musicBtn = document.getElementById('music-btn');
+            musicNameEl = document.getElementById('music-name');
+            musicIndex = idx;
+            const gen = ++musicGen;
+            const url = musicPlaylist[idx];
+            const name = url.split('/').pop();
+            bgMusic.src = url;
+            bgMusic.volume = 0.5;
+            bgMusic.loop = musicPlaylist.length === 1;
+            musicBtn.disabled = false;
+            musicNameEl.innerText = 'Now playing: ' + name;
+            musicBtn.innerText = 'Pause Music';
+            if (!autoplay) return;
+            bgMusic.play().then(() => {
+                musicBtn.innerText = 'Pause Music';
+            }).catch(() => {
+                if (gen !== musicGen) return; // Already moved to the next track, stale callback must not touch the UI
+                // Browser blocks autoplay with sound: wait for the user's first tap on the page
+                musicNameEl.innerText = 'Tap the page to play: ' + name;
+                musicBtn.innerText = 'Play Music';
+            });
+        }
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            // Deep blue Three.js scene background to match the CSS gradient
+            scene.background = new THREE.Color(CONFIG.colors.bg);
+            scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.015); // Fog density
+
+            camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 2, CONFIG.camera.z); 
+
+            // Enable alpha: true so the background can show through if needed later
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+            renderer.toneMapping = THREE.ReinhardToneMapping; 
+            renderer.toneMappingExposure = 2.2; 
+            container.appendChild(renderer.domElement);
+
+            mainGroup = new THREE.Group();
+            scene.add(mainGroup);
+        }
+
+        function setupEnvironment() {
+            const pmremGenerator = new THREE.PMREMGenerator(renderer);
+            scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+        }
+
+        function setupLights() {
+            const ambient = new THREE.AmbientLight(0xffffff, 0.6); // Slightly brighter ambient light
+            scene.add(ambient);
+
+            const innerLight = new THREE.PointLight(0xffaa00, 2, 20);
+            innerLight.position.set(0, 5, 0);
+            mainGroup.add(innerLight);
+
+            const spotGold = new THREE.SpotLight(0xffcc66, 1200);
+            spotGold.position.set(30, 40, 40);
+            spotGold.angle = 0.5;
+            spotGold.penumbra = 0.5;
+            scene.add(spotGold);
+
+            const spotBlue = new THREE.SpotLight(0x6688ff, 800); // Stronger blue backlight for a moonlight feel
+            spotBlue.position.set(-30, 20, -30);
+            scene.add(spotBlue);
+            
+            const fill = new THREE.DirectionalLight(0xffeebb, 0.8);
+            fill.position.set(0, 0, 50);
+            scene.add(fill);
+        }
+
+        function setupPostProcessing() {
+            const renderScene = new RenderPass(scene, camera);
+            const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+            bloomPass.threshold = 0.65; // Slightly lower threshold so more things glow
+            bloomPass.strength = 0.35; 
+            bloomPass.radius = 0.4;
+
+            composer = new EffectComposer(renderer);
+            composer.addPass(renderScene);
+            composer.addPass(bloomPass);
+        }
+
+        function createTextures() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0,0,128,128);
+            ctx.fillStyle = '#880000'; 
+            ctx.beginPath();
+            for(let i=-128; i<256; i+=32) {
+                ctx.moveTo(i, 0); ctx.lineTo(i+32, 128); ctx.lineTo(i+16, 128); ctx.lineTo(i-16, 0);
+            }
+            ctx.fill();
+            caneTexture = new THREE.CanvasTexture(canvas);
+            caneTexture.wrapS = THREE.RepeatWrapping;
+            caneTexture.wrapT = THREE.RepeatWrapping;
+            caneTexture.repeat.set(3, 3);
+        }
+
+        // --- Snow system ---
+        function createSnow() {
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            const velocities = [];
+
+            const loader = new THREE.TextureLoader();
+            // Create a simple circular texture for snowflakes
+            const canvas = document.createElement('canvas');
+            canvas.width = 32; canvas.height = 32;
+            const context = canvas.getContext('2d');
+            context.fillStyle = 'white';
+            context.beginPath();
+            context.arc(16, 16, 16, 0, Math.PI * 2);
+            context.fill();
+            const snowTexture = new THREE.CanvasTexture(canvas);
+
+            for (let i = 0; i < CONFIG.particles.snowCount; i++) {
+                const x = THREE.MathUtils.randFloatSpread(100);
+                const y = THREE.MathUtils.randFloatSpread(60);
+                const z = THREE.MathUtils.randFloatSpread(60);
+                vertices.push(x, y, z);
+                
+                // Store each snowflake's speed and sway parameters
+                velocities.push(
+                    Math.random() * 0.2 + 0.1, // fall speed
+                    Math.random() * 0.05       // sway speed
+                );
+            }
+
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.setAttribute('userData', new THREE.Float32BufferAttribute(velocities, 2));
+
+            const material = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.4,
+                map: snowTexture,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+
+            const snow = new THREE.Points(geometry, material);
+            scene.add(snow);
+            snowSystem = snow;
+        }
+
+        function updateSnow() {
+            if (!snowSystem) return;
+            
+            const positions = snowSystem.geometry.attributes.position.array;
+            const userData = snowSystem.geometry.attributes.userData.array;
+
+            for (let i = 0; i < CONFIG.particles.snowCount; i++) {
+                // Fall along Y
+                const fallSpeed = userData[i * 2];
+                positions[i * 3 + 1] -= fallSpeed;
+
+                // Sway along X
+                const swaySpeed = userData[i * 2 + 1];
+                positions[i * 3] += Math.sin(clock.elapsedTime * 2 + i) * swaySpeed * 0.1;
+
+                // Loop reset
+                if (positions[i * 3 + 1] < -30) {
+                    positions[i * 3 + 1] = 30;
+                    positions[i * 3] = THREE.MathUtils.randFloatSpread(100);
+                    positions[i * 3 + 2] = THREE.MathUtils.randFloatSpread(60);
+                }
+            }
+            snowSystem.geometry.attributes.position.needsUpdate = true;
+        }
+
+        class Particle {
+            constructor(mesh, type, isDust = false) {
+                this.mesh = mesh;
+                this.type = type;
+                this.isDust = isDust;
+                
+                this.posTree = new THREE.Vector3();
+                this.posScatter = new THREE.Vector3();
+                this.baseScale = mesh.scale.x; 
+
+                const speedMult = (type === 'PHOTO') ? 0.3 : 2.0;
+
+                this.spinSpeed = new THREE.Vector3(
+                    (Math.random() - 0.5) * speedMult,
+                    (Math.random() - 0.5) * speedMult,
+                    (Math.random() - 0.5) * speedMult
+                );
+
+                this.calculatePositions();
+            }
+
+            calculatePositions() {
+                if (this.type === 'PHOTO') {
+                    this.posTree.set(0, 0, 0); 
+                    const rScatter = 8 + Math.random()*12;
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    this.posScatter.set(
+                        rScatter * Math.sin(phi) * Math.cos(theta),
+                        rScatter * Math.sin(phi) * Math.sin(theta),
+                        rScatter * Math.cos(phi)
+                    );
+                    return;
+                }
+
+                const h = CONFIG.particles.treeHeight;
+                const halfH = h / 2;
+                let t = Math.random(); 
+                t = Math.pow(t, 0.8); 
+                const y = (t * h) - halfH;
+                
+                let rMax = CONFIG.particles.treeRadius * (1.0 - t); 
+                if (rMax < 0.5) rMax = 0.5;
+
+                const angle = t * 50 * Math.PI + Math.random() * Math.PI; 
+                const r = rMax * (0.8 + Math.random() * 0.4); 
+                this.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+
+                let rScatter = this.isDust ? (12 + Math.random()*20) : (8 + Math.random()*12);
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                this.posScatter.set(
+                    rScatter * Math.sin(phi) * Math.cos(theta),
+                    rScatter * Math.sin(phi) * Math.sin(theta),
+                    rScatter * Math.cos(phi)
+                );
+            }
+
+            update(dt, mode, focusTargetMesh) {
+                let target = this.posTree;
+                
+                if (mode === 'SCATTER') target = this.posScatter;
+                else if (mode === 'FOCUS') {
+                    if (this.mesh === focusTargetMesh) {
+                        const desiredWorldPos = new THREE.Vector3(0, 2, 35);
+                        const invMatrix = new THREE.Matrix4().copy(mainGroup.matrixWorld).invert();
+                        target = desiredWorldPos.applyMatrix4(invMatrix);
+                    } else {
+                        target = this.posScatter;
+                    }
+                }
+
+                const lerpSpeed = (mode === 'FOCUS' && this.mesh === focusTargetMesh) ? 5.0 : 2.0; 
+                this.mesh.position.lerp(target, lerpSpeed * dt);
+
+                if (mode === 'SCATTER') {
+                    this.mesh.rotation.x += this.spinSpeed.x * dt;
+                    this.mesh.rotation.y += this.spinSpeed.y * dt;
+                    this.mesh.rotation.z += this.spinSpeed.z * dt; 
+                } else if (mode === 'TREE') {
+                    if (this.type === 'PHOTO') {
+                        this.mesh.lookAt(0, this.mesh.position.y, 0);
+                        this.mesh.rotateY(Math.PI);
+                    } else {
+                        this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0, dt);
+                        this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, dt);
+                        this.mesh.rotation.y += 0.5 * dt; 
+                    }
+                }
+                
+                if (mode === 'FOCUS' && this.mesh === focusTargetMesh) {
+                    this.mesh.lookAt(camera.position); 
+                }
+
+                let s = this.baseScale;
+                if (this.isDust) {
+                    s = this.baseScale * (0.8 + 0.4 * Math.sin(clock.elapsedTime * 4 + this.mesh.id));
+                    if (mode === 'TREE') s = 0; 
+                } else if (mode === 'SCATTER' && this.type === 'PHOTO') {
+                    s = this.baseScale * 2.5; 
+                } else if (mode === 'FOCUS') {
+                    if (this.mesh === focusTargetMesh) s = 4.5; 
+                    else s = this.baseScale * 0.8; 
+                }
+                
+                tmpScale.set(s, s, s);
+                this.mesh.scale.lerp(tmpScale, 4*dt);
+            }
+        }
+
+        function updatePhotoLayout() {
+            const photos = particleSystem.filter(p => p.type === 'PHOTO');
+            const count = photos.length;
+            if (count === 0) return;
+
+            const h = CONFIG.particles.treeHeight * 0.9;
+            const bottomY = -h/2;
+            const stepY = h / count;
+            const loops = 3;
+
+            photos.forEach((p, i) => {
+                const y = bottomY + stepY * i + stepY/2;
+                const fullH = CONFIG.particles.treeHeight;
+                const normalizedH = (y + fullH/2) / fullH; 
+                
+                let rMax = CONFIG.particles.treeRadius * (1.0 - normalizedH);
+                if (rMax < 1.0) rMax = 1.0;
+                
+                const r = rMax + 3.0; 
+                const angle = normalizedH * Math.PI * 2 * loops + (Math.PI/4); 
+
+                p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+            });
+        }
+        function createParticles() {
+            const sphereGeo = new THREE.SphereGeometry(0.5, 32, 32); 
+            const boxGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55); 
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(0, 0.3, 0),
+                new THREE.Vector3(0.1, 0.5, 0), new THREE.Vector3(0.3, 0.4, 0)
+            ]);
+            const candyGeo = new THREE.TubeGeometry(curve, 16, 0.08, 8, false);
+
+            const goldMat = new THREE.MeshStandardMaterial({
+                color: CONFIG.colors.champagneGold,
+                metalness: 1.0, roughness: 0.1,
+                envMapIntensity: 2.0, 
+                emissive: 0x443300,   
+                emissiveIntensity: 0.3
+            });
+
+            const greenMat = new THREE.MeshStandardMaterial({
+                color: CONFIG.colors.deepGreen,
+                metalness: 0.2, roughness: 0.8,
+                emissive: 0x002200,
+                emissiveIntensity: 0.2 
+            });
+
+            const redMat = new THREE.MeshPhysicalMaterial({
+                color: CONFIG.colors.accentRed,
+                metalness: 0.3, roughness: 0.2, clearcoat: 1.0,
+                emissive: 0x330000
+            });
+            
+            const candyMat = new THREE.MeshStandardMaterial({ map: caneTexture, roughness: 0.4 });
+
+            for (let i = 0; i < CONFIG.particles.count; i++) {
+                const rand = Math.random();
+                let mesh, type;
+                
+                if (rand < 0.40) {
+                    mesh = new THREE.Mesh(boxGeo, greenMat);
+                    type = 'BOX';
+                } else if (rand < 0.70) {
+                    mesh = new THREE.Mesh(boxGeo, goldMat);
+                    type = 'GOLD_BOX';
+                } else if (rand < 0.92) {
+                    mesh = new THREE.Mesh(sphereGeo, goldMat);
+                    type = 'GOLD_SPHERE';
+                } else if (rand < 0.97) {
+                    mesh = new THREE.Mesh(sphereGeo, redMat);
+                    type = 'RED';
+                } else {
+                    mesh = new THREE.Mesh(candyGeo, candyMat);
+                    type = 'CANE';
+                }
+
+                const s = 0.4 + Math.random() * 0.5;
+                mesh.scale.set(s,s,s);
+                mesh.rotation.set(Math.random()*6, Math.random()*6, Math.random()*6);
+                
+                mainGroup.add(mesh);
+                particleSystem.push(new Particle(mesh, type, false));
+            }
+
+            // Star
+            const starShape = new THREE.Shape();
+            const points = 5;
+            const outerRadius = 1.5;
+            const innerRadius = 0.7; 
+            
+            for (let i = 0; i < points * 2; i++) {
+                const angle = (i * Math.PI) / points + Math.PI / 2;
+                const r = (i % 2 === 0) ? outerRadius : innerRadius;
+                const x = Math.cos(angle) * r;
+                const y = Math.sin(angle) * r;
+                if (i === 0) starShape.moveTo(x, y);
+                else starShape.lineTo(x, y);
+            }
+            starShape.closePath();
+
+            const starGeo = new THREE.ExtrudeGeometry(starShape, {
+                depth: 0.4,
+                bevelEnabled: true,
+                bevelThickness: 0.1,
+                bevelSize: 0.1,
+                bevelSegments: 2
+            });
+            starGeo.center(); 
+
+            const starMat = new THREE.MeshStandardMaterial({
+                color: 0xffdd88, emissive: 0xffaa00, emissiveIntensity: 1.0,
+                metalness: 1.0, roughness: 0
+            });
+            const star = new THREE.Mesh(starGeo, starMat);
+            star.position.set(0, CONFIG.particles.treeHeight/2 + 1.2, 0);
+            mainGroup.add(star);
+            
+            mainGroup.add(photoMeshGroup);
+        }
+
+        function createDust() {
+            const geo = new THREE.TetrahedronGeometry(0.08, 0);
+            const mat = new THREE.MeshBasicMaterial({ color: 0xffeebb, transparent: true, opacity: 0.8 });
+            
+            for(let i=0; i<CONFIG.particles.dustCount; i++) {
+                 const mesh = new THREE.Mesh(geo, mat);
+                 mesh.scale.setScalar(0.5 + Math.random());
+                 mainGroup.add(mesh);
+                 particleSystem.push(new Particle(mesh, 'DUST', true));
+            }
+        }
+
+        function addPhotoToScene(texture, meta = {}) {
+            const frameGeo = new THREE.BoxGeometry(1.4, 1.4, 0.05);
+            const frameMat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.champagneGold, metalness: 1.0, roughness: 0.1 });
+            const frame = new THREE.Mesh(frameGeo, frameMat);
+
+            let width = 1.2;
+            let height = 1.2;
+            
+            if (texture.image) {
+                const aspect = texture.image.width / texture.image.height;
+                if (aspect > 1) {
+                    height = width / aspect;
+                } else {
+                    width = height * aspect;
+                }
+            }
+
+            const photoGeo = new THREE.PlaneGeometry(width, height);
+            const photoMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+            const photo = new THREE.Mesh(photoGeo, photoMat);
+            photo.position.z = 0.04;
+
+            const group = new THREE.Group();
+            group.add(frame);
+            group.add(photo);
+            
+            frame.scale.set(width/1.2, height/1.2, 1);
+
+            const s = 0.8;
+            group.scale.set(s,s,s);
+            
+            photoMeshGroup.add(group);
+            particleSystem.push(new Particle(group, 'PHOTO', false));
+            const entry = { mesh: group, name: meta.name || '', src: meta.previewSrc || '' };
+            photoEntries.push(entry);
+            if (meta.previewSrc) addPreviewItem(meta.previewSrc, entry);
+
+            updatePhotoLayout();
+            return group;
+        }
+
+        function addPreviewItem(src, entry) {
+            const list = document.getElementById('preview-list');
+            if (!list) return;
+            const btn = document.createElement('button');
+            btn.className = 'preview-item';
+            btn.title = entry.name || 'Photo';
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = entry.name || 'Photo';
+            btn.appendChild(img);
+            btn.addEventListener('click', () => {
+                STATE.mode = 'FOCUS';
+                STATE.focusTarget = entry.mesh;
+                if (entry.src) window.open(entry.src, '_blank', 'noopener');
+            });
+            list.appendChild(btn);
+        }
+        
+        let bgMusic, musicBtn, musicNameEl, currentMusicUrl = null;
+        // Read the directory listing: when opened via a server, ask the server what is in images/ (or music/),
+        // any file name is found automatically, no guessing needed; returns null on double-click open or when the server gives no listing
+        async function fetchDirListing(dir, exts) {
+            try {
+                const r = await fetch(dir);
+                if (!r.ok) return null;
+                const html = await r.text();
+                const out = [];
+                const re = /href="([^"]+)"/g;
+                let m;
+                while ((m = re.exec(html)) !== null) {
+                    let href = m[1];
+                    if (!href || href[0] === '?' || href[0] === '/' || href.endsWith('/')) continue;
+                    try { href = decodeURIComponent(href); } catch (e) {}
+                    const low = href.toLowerCase();
+                    if (exts.some(e => low.endsWith(e))) out.push(dir + href);
+                }
+                return out;
+            } catch (e) { return null; }
+        }
+        // Play on entry: try once; if the browser blocks autoplay with sound, retry on the user's first tap, on camera permission, or when returning to the page
+        function tryPlayMusic() {
+            bgMusic = document.getElementById('bg-music');
+            musicBtn = document.getElementById('music-btn');
+            musicNameEl = document.getElementById('music-name');
+            if (!bgMusic || !bgMusic.src || !bgMusic.paused) return false;
+            if (musicPausedByUser) return false;
+            bgMusic.play().then(() => {
+                if (musicBtn) musicBtn.innerText = 'Pause Music';
+                if (musicNameEl && musicNameEl.innerText.indexOf('Now playing') !== 0) {
+                    musicNameEl.innerText = 'Now playing: ' + decodeURIComponent(bgMusic.src.split('/').pop());
+                }
+            }).catch(() => {});
+            return true;
+        }
+        function handleMusicUpload(e) {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            if (!f.type.startsWith('audio/')) { alert('Please choose an audio file'); return; }
+            bgMusic = document.getElementById('bg-music');
+            musicBtn = document.getElementById('music-btn');
+            musicNameEl = document.getElementById('music-name');
+            if (currentMusicUrl) URL.revokeObjectURL(currentMusicUrl);
+            currentMusicUrl = URL.createObjectURL(f);
+            musicPlaylist.length = 0;
+            musicPlaylist.push(currentMusicUrl);
+            musicIndex = 0;
+            musicPausedByUser = false;
+            bgMusic.src = currentMusicUrl;
+            bgMusic.volume = 0.5;
+            bgMusic.loop = true;
+            musicBtn.disabled = false;
+            musicNameEl.innerText = 'Now playing: ' + f.name;
+            musicBtn.innerText = 'Pause Music';
+            bgMusic.play().catch(() => { musicBtn.innerText = 'Play Music'; });
+        }
+        function toggleMusic() {
+            bgMusic = document.getElementById('bg-music');
+            musicBtn = document.getElementById('music-btn');
+            if (!bgMusic || !bgMusic.src) return;
+            if (bgMusic.paused) {
+                musicPausedByUser = false;
+                bgMusic.play().catch(() => {});
+                musicBtn.innerText = 'Pause Music';
+            } else {
+                musicPausedByUser = true;
+                bgMusic.pause();
+                musicBtn.innerText = 'Play Music';
+            }
+        }
+
+        function handleImageUpload(e) {
+            const files = e.target.files;
+            if(!files.length) return;
+            
+            Array.from(files).forEach(f => {
+                if (!f.type.startsWith('image/')) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const src = ev.target.result;
+                    new THREE.TextureLoader().load(src, (t) => {
+                        t.colorSpace = THREE.SRGBColorSpace;
+                        addPhotoToScene(t, { previewSrc: src, name: f.name });
+                    });
+                }
+                reader.readAsDataURL(f);
+            });
+        }
+
+        // --- MEDIAPIPE (Adaptive Fix) ---
+        function stopCamera() {
+            if (video && video.srcObject) {
+                const tracks = video.srcObject.getTracks();
+                tracks.forEach(t => t.stop());
+                video.srcObject = null;
+            }
+        }
+
+        let cameraStarting = false;
+        function startCameraSimple(deviceId) {
+            // Only one camera request at a time, to avoid duplicate permission dialogs
+            if (cameraStarting) return;
+            if (video && video.srcObject && !deviceId) return;
+            cameraStarting = true;
+            video = document.getElementById('webcam');
+            const constraints = { video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user' } };
+            if (navigator.mediaDevices?.enumerateDevices) {
+                navigator.mediaDevices.enumerateDevices().then(devices => {
+                    const cams = devices.filter(d => d.kind === 'videoinput');
+                    const sel = document.getElementById('camera-select');
+                    if (sel) {
+                        sel.innerHTML = '';
+                        cams.forEach((d, i) => {
+                            const opt = document.createElement('option');
+                            opt.value = d.deviceId;
+                            opt.textContent = d.label || `Camera ${i+1}`;
+                            sel.appendChild(opt);
+                        });
+                        if (!deviceId && cams[0]) sel.value = cams[0].deviceId;
+                    }
+                    if (!cams.length) {
+                        cameraStarting = false;
+                        debugInfo.innerText = "No camera";
+                        const wrap = document.getElementById('webcam-wrapper');
+                        if (wrap) wrap.style.display = 'none';
+                        return null;
+                    }
+                    return navigator.mediaDevices.getUserMedia(constraints);
+                }).then(stream => {
+                    if (!stream) return;
+                    stopCamera();
+                    video.srcObject = stream;
+                    if (!video._predictStarted) {
+                        video.addEventListener("loadeddata", predictWebcam);
+                        video._predictStarted = true;
+                    }
+                    debugInfo.innerText = "Camera started";
+                    tryPlayMusic();
+                    const wrap = document.getElementById('webcam-wrapper');
+                    if (wrap) wrap.style.display = '';
+                }).catch(e => {
+                    cameraStarting = false;
+                    debugInfo.innerText = "Camera error: " + e.message;
+                }).finally(() => { cameraStarting = false; });
+            }
+        }
+        async function initMediaPipe() {
+            // Load only the hand-tracking model, do not request the camera here.
+            // The camera is requested only once by startCameraSimple(), to avoid two permission dialogs.
+            video = document.getElementById('webcam');
+            const vision = await FilesetResolver.forVisionTasks(
+                "https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.3/files/wasm"
+            );
+            handLandmarker = await HandLandmarker.createFromOptions(vision, {
+                baseOptions: {
+                    modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`,
+                    delegate: "GPU"
+                },
+                runningMode: "VIDEO",
+                numHands: 1
+            });
+            debugInfo.innerText = "Hand model loaded. Show your hand.";
+        }
+
+        let lastVideoTime = -1;
+        async function predictWebcam() {
+            if (video.currentTime !== lastVideoTime) {
+                lastVideoTime = video.currentTime;
+                if (handLandmarker) {
+                    const result = handLandmarker.detectForVideo(video, performance.now());
+                    processGestures(result);
+                }
+            }
+            requestAnimationFrame(predictWebcam);
+        }
+
+        // Core fix: use relative ratios instead of absolute distances
+        function processGestures(result) {
+            if (result.landmarks && result.landmarks.length > 0) {
+                STATE.hand.detected = true;
+                const lm = result.landmarks[0];
+                STATE.hand.x = (lm[9].x - 0.5) * 2; 
+                STATE.hand.y = (lm[9].y - 0.5) * 2;
+
+                const thumb = lm[4]; 
+                const index = lm[8]; 
+                const wrist = lm[0];
+                const middleMCP = lm[9]; // Middle finger knuckle
+
+                // 1. Palm reference size (wrist to middle knuckle distance)
+                const handSize = Math.hypot(middleMCP.x - wrist.x, middleMCP.y - wrist.y);
+                if (handSize < 0.02) return;
+
+                // 2. Average fingertip extension distance
+                const tips = [lm[8], lm[12], lm[16], lm[20]];
+                let avgTipDist = 0;
+                tips.forEach(t => avgTipDist += Math.hypot(t.x - wrist.x, t.y - wrist.y));
+                avgTipDist /= 4;
+
+                // 3. Pinch distance (thumb to index finger)
+                const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+
+                // 4. Relative ratios
+                const extensionRatio = avgTipDist / handSize;
+                const pinchRatio = pinchDist / handSize;
+
+                // Debug display
+                debugInfo.innerText = `Size: ${handSize.toFixed(2)} | Extension: ${extensionRatio.toFixed(2)} | Pinch: ${pinchRatio.toFixed(2)} | Mode: ${STATE.mode}`;
+
+                // 5. State detection tuning
+                // Check fist (Tree) first, so the thumb near the index finger is not misread as Focus
+                if (extensionRatio < 1.5) {
+                    // Fist: morph into tree (threshold raised from 1.4 to 1.5, easier to trigger)
+                    STATE.mode = 'TREE';
+                    STATE.focusTarget = null;
+                } else if (pinchRatio < 0.35) {
+                    // Pinch: enter focus mode (only checked when not a fist)
+                    if (STATE.mode !== 'FOCUS') {
+                        STATE.mode = 'FOCUS';
+                        const photos = particleSystem.filter(p => p.type === 'PHOTO');
+                        if (photos.length) STATE.focusTarget = photos[Math.floor(Math.random()*photos.length)].mesh;
+                    }
+                } else if (extensionRatio > 1.7) {
+                    // Open palm: scatter photos
+                    STATE.mode = 'SCATTER';
+                    STATE.focusTarget = null;
+                }
+            } else {
+                STATE.hand.detected = false;
+                debugInfo.innerText = "No hand detected";
+            }
+        }
+
+        function setupEvents() {
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                composer.setSize(window.innerWidth, window.innerHeight);
+            });
+            
+            document.getElementById('file-input').addEventListener('change', handleImageUpload);
+            document.getElementById('music-input').addEventListener('change', handleMusicUpload);
+            document.getElementById('music-btn').addEventListener('click', toggleMusic);
+            document.getElementById('bg-music').addEventListener('ended', () => {
+                if (musicPausedByUser) return; // Paused right at the end of a track: do not skip to the next one
+                if (musicPlaylist.length > 1) startMusicTrack((musicIndex + 1) % musicPlaylist.length, true);
+            });
+            const resumeMusic = (e) => {
+                if (e && e.target && e.target.closest && e.target.closest('#music-btn')) return;
+                tryPlayMusic();
+            };
+            ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(ev => window.addEventListener(ev, resumeMusic, { passive: true }));
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) tryPlayMusic(); });
+            document.getElementById('folder-input').addEventListener('change', handleImageUpload);
+            const retryBtn = document.getElementById('retry-camera-btn');
+            if (retryBtn) retryBtn.addEventListener('click', () => {
+                const sel = document.getElementById('camera-select');
+                const id = sel && sel.value ? sel.value : undefined;
+                startCameraSimple(id);
+            });
+            const camSel = document.getElementById('camera-select');
+            if (camSel) camSel.addEventListener('change', () => startCameraSimple(camSel.value));
+            const scatterBtn = document.getElementById('scatter-btn');
+            if (scatterBtn) scatterBtn.addEventListener('click', () => { STATE.mode = 'SCATTER'; STATE.focusTarget = null; });
+            const treeBtn = document.getElementById('tree-btn');
+            if (treeBtn) treeBtn.addEventListener('click', () => { STATE.mode = 'TREE'; STATE.focusTarget = null; });
+            const focusBtn = document.getElementById('focus-btn');
+            if (focusBtn) focusBtn.addEventListener('click', () => { 
+                const photos = particleSystem.filter(p => p.type === 'PHOTO');
+                if (photos.length) { STATE.mode = 'FOCUS'; STATE.focusTarget = photos[Math.floor(Math.random()*photos.length)].mesh; }
+            });
+            window.addEventListener('mousemove', (e) => {
+                const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+                const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+                STATE.hand.x = nx;
+                STATE.hand.y = ny;
+                STATE.hand.detected = true;
+            });
+            
+            window.addEventListener('keydown', (e) => {
+                if (e.key.toLowerCase() === 'h') {
+                    const controls = document.querySelector('.controls-wrapper');
+                    if (controls) controls.classList.toggle('ui-hidden');
+                    const webcam = document.getElementById('webcam-wrapper');
+                    if(webcam) webcam.classList.toggle('ui-hidden');
+                }
+            });
+        }
+
+        let fpsFrames = 0, fpsTime = 0, qualityLowered = false;
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+            // Adaptive quality: drop resolution after sustained lag to restore smoothness
+            fpsFrames++; fpsTime += dt;
+            if (!qualityLowered && fpsTime >= 2) {
+                if (fpsFrames / fpsTime < 40) {
+                    renderer.setPixelRatio(1);
+                    composer.setSize(window.innerWidth, window.innerHeight);
+                    qualityLowered = true;
+                }
+                fpsFrames = 0; fpsTime = 0;
+            }
+
+            // Rotation Logic
+            if (STATE.mode === 'SCATTER' && STATE.hand.detected) {
+                const targetRotY = STATE.hand.x * Math.PI * 0.9; 
+                const targetRotX = STATE.hand.y * Math.PI * 0.25;
+                STATE.rotation.y += (targetRotY - STATE.rotation.y) * 3.0 * dt;
+                STATE.rotation.x += (targetRotX - STATE.rotation.x) * 3.0 * dt;
+            } else {
+                if(STATE.mode === 'TREE') {
+                    STATE.rotation.y += 0.3 * dt;
+                    STATE.rotation.x += (0 - STATE.rotation.x) * 2.0 * dt;
+                } else {
+                      STATE.rotation.y += 0.1 * dt; 
+                }
+            }
+
+            mainGroup.rotation.y = STATE.rotation.y;
+            mainGroup.rotation.x = STATE.rotation.x;
+
+            particleSystem.forEach(p => p.update(dt, STATE.mode, STATE.focusTarget));
+            
+            // Update snow
+            updateSnow();
+
+            composer.render();
+        }
+
+        init();
+    </script>
+</body>
+</html>
